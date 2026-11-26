@@ -20,35 +20,55 @@ function clientApp() {
     isAuthenticated: false,
     reservation: null,
 
+    donneesParAnnee: {},
     donnees: {
       taxeSejour: 1.87,
       prixMenage: 75,
-      pctAcompte: 30
+      pctAcompte: 30,
+      prixLinge: {
+        litDoubleFacture: 20,
+        litSimpleFacture: 18,
+        servietteFacture: 8,
+        tapisFacture: 8
+      }
+    },
+
+    getDonneesForRes(res) {
+      if (!res || !res.dateDebut) return this.donnees;
+      const yr = res.dateDebut.split('-')[0];
+      return (this.donneesParAnnee && this.donneesParAnnee[yr])
+        ? this.donneesParAnnee[yr]
+        : this.donnees;
     },
 
     login() {
       this.loginError = '';
       const emailClean = this.loginEmail.trim().toLowerCase();
 
-      if (this.loginPassword !== 'RocherSP1H') {
+      if (this.loginPassword.trim() !== 'RocherSP1H') {
         this.loginError = "Mot de passe incorrect.";
         return;
       }
 
-      // Récupération des données globales
+      // 1. Lecture des données et tarifs par année depuis Firebase
       db.collection("locations").doc("rocher1H").get().then((doc) => {
-        if (doc.exists && doc.data().donnees) {
-          this.donnees = { ...this.donnees, ...doc.data().donnees };
+        if (doc.exists) {
+          const data = doc.data();
+          if (data.donneesParAnnee) {
+            this.donneesParAnnee = data.donneesParAnnee;
+          }
+          if (data.donnees) {
+            this.donnees = { ...this.donnees, ...data.donnees };
+          }
         }
       }).catch(() => {});
 
-      // Récupération des réservations
+      // 2. Lecture des réservations
       db.collection("locations").doc("rocher1H").collection("reservations")
         .get()
         .then((snapshot) => {
           let userReservations = [];
-          
-          // 1. Stocker TOUTES les réservations associées à l'email
+
           snapshot.forEach((doc) => {
             const data = doc.data();
             if (data.email && data.email.trim().toLowerCase() === emailClean) {
@@ -60,31 +80,27 @@ function clientApp() {
             const today = new Date();
             today.setHours(0, 0, 0, 0);
 
-            // 2. Filtrer les réservations pour exclure celles dont la date de fin + 30 jours est dépassée
             let validReservations = userReservations.filter(res => {
               if (!res.dateFin) return false;
               const [y, m, d] = res.dateFin.split('-').map(Number);
-              const dateFin = new Date(y, m - 1, d); // Date de départ du client (check-out)
-              
+              const dateFin = new Date(y, m - 1, d);
+
               const expirationDate = new Date(dateFin);
               expirationDate.setDate(expirationDate.getDate() + 30);
-              
-              return today <= expirationDate; // Valide si aujourd'hui est avant ou égal à l'expiration
+
+              return today <= expirationDate;
             });
 
             if (validReservations.length > 0) {
-              // 3. Trier pour obtenir le voyage le plus proche dans le temps
               validReservations.sort((a, b) => {
-                 const [yA, mA, dA] = a.dateDebut.split('-').map(Number);
-                 const [yB, mB, dB] = b.dateDebut.split('-').map(Number);
-                 return new Date(yA, mA - 1, dA) - new Date(yB, mB - 1, dB);
+                const [yA, mA, dA] = a.dateDebut.split('-').map(Number);
+                const [yB, mB, dB] = b.dateDebut.split('-').map(Number);
+                return new Date(yA, mA - 1, dA) - new Date(yB, mB - 1, dB);
               });
 
-              // On affecte la réservation valide la plus proche
               this.reservation = validReservations[0];
               this.isAuthenticated = true;
             } else {
-              // Si le client a des réservations mais qu'elles datent de plus de 30 jours
               this.loginError = "Votre accès a expiré.";
             }
           } else {
@@ -104,6 +120,31 @@ function clientApp() {
       return orig === 'booking' || code === 'booking';
     },
 
+    isPerso(res) {
+      if (!res) return false;
+      const fullName = ((res.nom || '') + ' ' + (res.prenom || '')).toLowerCase().trim();
+      const reverseName = ((res.prenom || '') + ' ' + (res.nom || '')).toLowerCase().trim();
+      return fullName === 'indispo perso' || reverseName === 'indispo perso' || res.codeTarif === 'perso';
+    },
+
+    hasLinge(res) {
+      if (!res || this.isPerso(res)) return false;
+      return (Number(res.nbLitDouble) || 0) > 0 ||
+             (Number(res.nbLitSimple) || 0) > 0 ||
+             (Number(res.nbServiette) || 0) > 0 ||
+             (Number(res.nbTapis) || 0) > 0;
+    },
+
+    getLingeDetails(res, lang = 'fr') {
+      if (!this.hasLinge(res)) return lang === 'fr' ? 'NON' : 'NO';
+      const parts = [];
+      if (Number(res.nbLitDouble) > 0) parts.push(`${res.nbLitDouble} ${lang === 'fr' ? 'Lit(s) double(s)' : 'Double bed(s)'}`);
+      if (Number(res.nbLitSimple) > 0) parts.push(`${res.nbLitSimple} ${lang === 'fr' ? 'Lit(s) simple(s)' : 'Single bed(s)'}`);
+      if (Number(res.nbServiette) > 0) parts.push(`${res.nbServiette} ${lang === 'fr' ? 'Serviette(s)' : 'Towel(s)'}`);
+      if (Number(res.nbTapis) > 0) parts.push(`${res.nbTapis} ${lang === 'fr' ? 'Tapis/Torchon' : 'Bath mat/Tea towel'}`);
+      return parts.join(', ');
+    },
+
     calcNights(start, end) {
       if (!start || !end) return 0;
       const [y1, m1, d1] = start.split('-').map(Number);
@@ -112,23 +153,38 @@ function clientApp() {
     },
 
     calcMenage(res) {
+      const dSettings = this.getDonneesForRes(res);
       if (!res || res.forceMenageNon === 'oui' || res.codeTarif === 'perso') return 0;
-      return Number(this.donnees.prixMenage) || 75;
+      return ['public', 'libre', 'black'].includes(res.codeTarif || 'public')
+        ? (Number(dSettings.prixMenage) || 0)
+        : 0;
     },
 
     calcTaxeSejour(res) {
+      const dSettings = this.getDonneesForRes(res);
       if (!res || ['perso', 'black', 'booking'].includes(res.codeTarif || 'public')) return 0;
-      return this.calcNights(res.dateDebut, res.dateFin) * (Number(res.nbAdulte) || 0) * (Number(this.donnees.taxeSejour) || 1.87);
+      return this.calcNights(res.dateDebut, res.dateFin) * (Number(res.nbAdulte) || 0) * (Number(dSettings.taxeSejour) || 0);
+    },
+
+    calcLingeFacture(res) {
+      if (!res || this.isPerso(res)) return 0;
+      const dSettings = this.getDonneesForRes(res);
+      const p = dSettings.prixLinge || { litDoubleFacture: 20, litSimpleFacture: 18, servietteFacture: 8, tapisFacture: 8 };
+      return (Number(res.nbLitDouble) || 0) * (Number(p.litDoubleFacture) || 0) +
+             (Number(res.nbLitSimple) || 0) * (Number(p.litSimpleFacture) || 0) +
+             (Number(res.nbServiette) || 0) * (Number(p.servietteFacture) || 0) +
+             (Number(res.nbTapis) || 0) * (Number(p.tapisFacture) || 0);
     },
 
     calcTotalSejour(res) {
       if (!res) return 0;
-      return (Number(res.prixTotal) || 0) + this.calcMenage(res) + this.calcTaxeSejour(res);
+      return (Number(res.prixTotal) || 0) + this.calcMenage(res) + this.calcTaxeSejour(res) + this.calcLingeFacture(res);
     },
 
     calcAcompte(res) {
       if (!res) return 0;
-      const pct = (Number(this.donnees.pctAcompte) || 30) / 100;
+      const dSettings = this.getDonneesForRes(res);
+      const pct = (Number(dSettings.pctAcompte) || 30) / 100;
       return Math.ceil((Number(res.prixTotal) || 0) * pct);
     },
 
@@ -162,8 +218,7 @@ function clientApp() {
 
     downloadContratPDF() {
       if (!this.reservation || this.isBooking()) return;
-      
-      // Remise à zéro temporaire du scroll pour éviter la coupure html2canvas
+
       const originalScrollY = window.scrollY;
       window.scrollTo(0, 0);
 

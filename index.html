@@ -169,7 +169,8 @@
         <p class="text-sm text-slate-600 mb-2" x-text="lang === 'fr' ? 'Retrouvez toutes les informations pratiques, digicodes et consignes d\'accès au logement dans la feuille de route.' : 'Find all practical information, access codes, and arrival instructions in the road map.'"></p>
         
         <!-- Avertissement en rouge dans les deux langues -->
-        <p class="text-xs font-bold text-rose-600 mb-4" x-text="lang === 'fr' ? '*Nous ne fournissons pas les draps et serviettes' : '*We do not provide bed sheets and towels'"></p>
+        <p x-show="!hasLinge(reservation)" class="text-xs font-bold text-rose-600 mb-4" x-text="lang === 'fr' ? '*Nous ne fournissons pas les draps et serviettes (aucune option linge souscrite)' : '*We do not provide bed sheets and towels (no linen option booked)'"></p>
+        <p x-show="hasLinge(reservation)" class="text-xs font-bold text-emerald-600 mb-4" x-text="lang === 'fr' ? '✓ Option location de linge incluse pour votre séjour (' + getLingeDetails(reservation, 'fr') + ')' : '✓ Linen rental option included for your stay (' + getLingeDetails(reservation, 'en') + ')'"></p>
 
         <div class="flex flex-wrap gap-3">
           <a x-show="lang === 'fr'" href="Le Rocher Saint-Pierre 1h Feuille de Route.pdf" download="Le Rocher Saint-Pierre 1h Feuille de Route.pdf" class="inline-flex items-center justify-center bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-5 py-3 rounded-xl shadow transition text-sm">
@@ -217,6 +218,13 @@
             <span class="text-xs text-slate-400 uppercase font-bold block" x-text="lang === 'fr' ? 'Kit Bébé' : 'Baby Kit'"></span>
             <span class="font-semibold text-slate-800 uppercase" x-text="(reservation?.kitBebe && reservation?.kitBebe.toLowerCase() === 'oui') ? (lang === 'fr' ? 'OUI' : 'YES') : (lang === 'fr' ? 'NON' : 'NO')"></span>
           </div>
+          <div class="col-span-2">
+            <span class="text-xs text-slate-400 uppercase font-bold block" x-text="lang === 'fr' ? 'Location de linge' : 'Linen Rental'"></span>
+            <span class="font-semibold">
+              <span :class="hasLinge(reservation) ? 'text-emerald-600' : 'text-slate-800'" x-text="hasLinge(reservation) ? (lang === 'fr' ? 'OUI' : 'YES') : (lang === 'fr' ? 'NON' : 'NO')"></span>
+              <span x-show="hasLinge(reservation)" class="text-slate-800" x-text="' — ' + getLingeDetails(reservation, lang)"></span>
+            </span>
+          </div>
         </div>
 
         <!-- Section financière : UNIQUEMENT POUR CLIENTS NON-BOOKING -->
@@ -225,6 +233,10 @@
             <div class="flex justify-between">
               <span class="text-slate-600" x-text="lang === 'fr' ? 'Total du séjour :' : 'Total stay:'"></span>
               <span class="font-bold text-slate-900" x-text="formatCurrency(calcTotalSejour(reservation))"></span>
+            </div>
+            <div x-show="calcLingeFacture(reservation) > 0" class="flex justify-between text-xs text-slate-500 pb-1 border-b border-slate-200 border-dashed">
+              <span x-text="lang === 'fr' ? 'Dont option linge :' : 'Including linen option:'"></span>
+              <span class="font-semibold text-slate-700" x-text="formatCurrency(calcLingeFacture(reservation))"></span>
             </div>
             <div class="flex justify-between">
               <span class="text-slate-600" x-text="lang === 'fr' ? 'Acompte réglé :' : 'Deposit paid:'"></span>
@@ -366,6 +378,7 @@
                   <tr><td class="py-1 italic text-[10px]" colspan="2">Dont :</td></tr>
                   <tr><td class="py-0.5 pl-4 text-[10px]">- Taxe de séjour (<span x-text="formatCurrency(donnees.taxeSejour)"></span> / nuit / pers)</td><td class="py-0.5 font-bold text-[10px]" x-text="formatCurrency(calcTaxeSejour(reservation))"></td></tr>
                   <tr><td class="py-0.5 pl-4 text-[10px]">- ménage fin de séjour (obligatoire)</td><td class="py-0.5 font-bold text-[10px]" x-text="formatCurrency(calcMenage(reservation))"></td></tr>
+                  <tr><td class="py-0.5 pl-4 text-[10px]">- location de linge <span x-show="hasLinge(reservation)" x-text="'(' + getLingeDetails(reservation, 'fr') + ')'"></span></td><td class="py-0.5 font-bold text-[10px]" x-text="calcLingeFacture(reservation) > 0 ? formatCurrency(calcLingeFacture(reservation)) : 'non'"></td></tr>
                   <tr class="border-b"><td class="py-0.5 pl-4 text-[10px] pb-1">- option kit bébé</td><td class="py-0.5 font-bold text-[10px]" x-text="reservation.kitBebe || 'non'"></td></tr>
                   <tr class="border-b bg-slate-50"><td class="py-2 font-bold pl-2">Acompte à verser lors de la réservation (<span x-text="donnees.pctAcompte"></span>%) :</td><td class="py-2 font-bold" x-text="formatCurrency(calcAcompte(reservation))"></td></tr>
                   <tr class="border-b bg-slate-50"><td class="py-2 font-bold pl-2">Solde à payer T.T.C avant le <span x-text="getDueDate(reservation.dateDebut)"></span> :</td><td class="py-2 font-bold text-rose-700" x-text="formatCurrency(calcTotalSejour(reservation) - calcAcompte(reservation))"></td></tr>
@@ -628,6 +641,12 @@
                       <td class="py-1.5 text-center font-bold uppercase text-slate-700" x-text="reservation.kitBebe || 'NON'"></td>
                       <td class="py-1.5 pr-2 text-right font-bold italic text-slate-500">Inclus</td>
                     </tr>
+                    <tr class="border-b border-sky-200">
+                      <td class="py-1.5 font-bold uppercase">Option location de linge</td>
+                      <td class="py-1.5 text-center font-bold text-slate-700 text-[9px]" x-text="hasLinge(reservation) ? getLingeDetails(reservation, 'fr') : 'NON'"></td>
+                      <td class="py-1.5 pr-2 text-right font-bold" x-text="formatCurrency(calcLingeFacture(reservation))"></td>
+                    </tr>
+                    
                     <tr class="bg-sky-100 border-b-2 border-sky-300">
                       <td class="py-2 pl-2 font-extrabold uppercase text-sky-900">Total Séjour</td>
                       <td></td>
