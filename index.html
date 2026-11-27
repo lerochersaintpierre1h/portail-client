@@ -34,9 +34,6 @@
       touch-action: pan-y;
     }
 
-    body * {
-      max-width: 100vw;
-    }
 
     /* Cache proprement le bloc PDF hors de l'écran (à gauche) */
     .pdf-hidden-wrapper {
@@ -93,10 +90,14 @@
           <label class="block text-xs font-bold text-slate-700 uppercase mb-1" x-text="lang === 'fr' ? 'Votre E-mail' : 'Your E-mail'"></label>
           <input type="email" x-model="loginEmail" :placeholder="lang === 'fr' ? 'exemple@mail.com' : 'example@mail.com'" class="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 outline-none" required>
         </div>
-        <div>
+  
+          <div>
           <label class="block text-xs font-bold text-slate-700 uppercase mb-1" x-text="lang === 'fr' ? 'Mot de passe' : 'Password'"></label>
-          <div class="relative flex items-center">
-            <input :type="showPassword ? 'text' : 'password'" x-model="loginPassword" placeholder="••••••••" class="w-full border rounded-lg pl-3 pr-10 py-2 text-sm focus:ring-2 focus:ring-emerald-500 outline-none" required>
+          
+          <p class="block text-[11px] text-slate-500 mb-2 leading-snug" x-html="lang === 'fr' ? 'Format : RSP + date d\'arrivée<br>(ex : RSP01012027 si vous arrivez le 1er janvier 2027)' : 'Format: RSP + arrival date DDMMYYYY<br>(e.g. RSP01012027 if you arrive on January 1, 2027)'"></p>
+
+          <div class="relative flex items-center w-full">
+            <input :type="showPassword ? 'text' : 'password'" x-model="loginPassword" placeholder="RSP01012027" class="w-full border rounded-lg pl-3 pr-10 py-2 text-sm focus:ring-2 focus:ring-emerald-500 outline-none" required>
             
             <button type="button" @click="showPassword = !showPassword" class="absolute right-3 text-slate-400 hover:text-slate-600 focus:outline-none">
               <svg x-show="!showPassword" class="w-5 h-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -119,6 +120,7 @@
         </button>
       </form>
     </div>
+   
 
     <!-- Sélecteur de langue sous le tableau de connexion -->
     <div class="flex bg-slate-800 rounded-lg p-1 border border-slate-700 mt-6 shadow-lg">

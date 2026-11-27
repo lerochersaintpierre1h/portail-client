@@ -44,11 +44,7 @@ function clientApp() {
     login() {
       this.loginError = '';
       const emailClean = this.loginEmail.trim().toLowerCase();
-
-      if (this.loginPassword.trim() !== 'RocherSP1H') {
-        this.loginError = "Mot de passe incorrect.";
-        return;
-      }
+      const passClean = this.loginPassword.trim();
 
       // 1. Lecture des données et tarifs par année depuis Firebase
       db.collection("locations").doc("rocher1H").get().then((doc) => {
@@ -86,20 +82,26 @@ function clientApp() {
               const dateFin = new Date(y, m - 1, d);
 
               const expirationDate = new Date(dateFin);
-              expirationDate.setDate(expirationDate.getDate() + 30);
+              expirationDate.setDate(expirationDate.getDate() + 7);
 
               return today <= expirationDate;
             });
 
             if (validReservations.length > 0) {
-              validReservations.sort((a, b) => {
-                const [yA, mA, dA] = a.dateDebut.split('-').map(Number);
-                const [yB, mB, dB] = b.dateDebut.split('-').map(Number);
-                return new Date(yA, mA - 1, dA) - new Date(yB, mB - 1, dB);
+              // Vérifie si le mot de passe correspond à RSP + JJMMAAAA d'une des réservations valides
+              const matchedRes = validReservations.find(res => {
+                if (!res.dateDebut) return false;
+                const [y, m, d] = res.dateDebut.split('-');
+                const expectedPass = `RSP${d}${m}${y}`;
+                return passClean === expectedPass;
               });
 
-              this.reservation = validReservations[0];
-              this.isAuthenticated = true;
+              if (matchedRes) {
+                this.reservation = matchedRes;
+                this.isAuthenticated = true;
+              } else {
+                this.loginError = "Mot de passe incorrect.";
+              }
             } else {
               this.loginError = "Votre accès a expiré.";
             }
@@ -216,7 +218,7 @@ function clientApp() {
       return (Number(val) || 0).toFixed(2) + ' €';
     },
 
-    downloadContratPDF() {
+  downloadContratPDF() {
       if (!this.reservation || this.isBooking()) return;
 
       const originalScrollY = window.scrollY;
@@ -230,7 +232,7 @@ function clientApp() {
         margin: 0,
         filename: fileName,
         image: { type: 'jpeg', quality: 0.98 },
-        html2canvas: { scale: 2, useCORS: true, scrollY: 0 },
+        html2canvas: { scale: 2, useCORS: true, scrollX: 0, scrollY: 0 },
         jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
         pagebreak: { mode: ['css', 'legacy'] }
       };
@@ -254,7 +256,7 @@ function clientApp() {
         margin: 0,
         filename: fileName,
         image: { type: 'jpeg', quality: 0.98 },
-        html2canvas: { scale: 2, useCORS: true, scrollY: 0 },
+        html2canvas: { scale: 2, useCORS: true, scrollX: 0, scrollY: 0 },
         jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
         pagebreak: { mode: ['css', 'legacy'] }
       };
