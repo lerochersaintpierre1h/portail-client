@@ -34,7 +34,6 @@
       touch-action: pan-y;
     }
 
-
     /* Cache proprement le bloc PDF hors de l'écran (à gauche) */
     .pdf-hidden-wrapper {
       position: absolute;
@@ -69,8 +68,7 @@
     }
   </style>
 </head>
-<body class="bg-slate-900 text-slate-800 font-sans min-h-screen flex flex-col justify-between overflow-x-hidden" x-data="{ ...clientApp(), lang: 'fr', showContactPopup: false }">
-
+<body :class="isAuthenticated ? 'bg-slate-100' : 'bg-slate-900'" class="text-slate-800 font-sans min-h-screen flex flex-col justify-between overflow-x-hidden" x-data="{ ...clientApp(), lang: 'fr', showContactPopup: false, tab: 'arrivee' }">
   <!-- ÉCRAN DE CONNEXION -->
   <div x-show="!isAuthenticated" class="min-h-screen flex flex-col items-center justify-center p-4 relative z-10">
     
@@ -91,7 +89,7 @@
           <input type="email" x-model="loginEmail" :placeholder="lang === 'fr' ? 'exemple@mail.com' : 'example@mail.com'" class="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 outline-none" required>
         </div>
   
-          <div>
+        <div>
           <label class="block text-xs font-bold text-slate-700 uppercase mb-1" x-text="lang === 'fr' ? 'Mot de passe' : 'Password'"></label>
           
           <p class="block text-[11px] text-slate-500 mb-2 leading-snug" x-html="lang === 'fr' ? 'Format : RSP + date d\'arrivée<br>(ex : RSP01012027 si vous arrivez le 1er janvier 2027)' : 'Format: RSP + arrival date DDMMYYYY<br>(e.g. RSP01012027 if you arrive on January 1, 2027)'"></p>
@@ -120,7 +118,6 @@
         </button>
       </form>
     </div>
-   
 
     <!-- Sélecteur de langue sous le tableau de connexion -->
     <div class="flex bg-slate-800 rounded-lg p-1 border border-slate-700 mt-6 shadow-lg">
@@ -138,17 +135,27 @@
   <div x-show="isAuthenticated" x-cloak class="min-h-screen bg-slate-100 p-4 md:p-8 relative z-10">
     <div class="max-w-3xl mx-auto space-y-6">
 
-      <!-- En-tête avec Sélecteur de Langue synchro -->
-      <div class="bg-slate-900 text-white p-6 rounded-2xl shadow-lg flex flex-wrap justify-between items-center gap-4">
-        <div class="flex items-center gap-4">
-          <img src="logo-menu-appli.png" alt="Logo Rocher Saint Pierre" class="h-12 w-auto hidden sm:block">
-          <div>
-            <h1 class="text-xl font-bold" x-text="(lang === 'fr' ? 'Bonjour ' : 'Hello ') + (reservation?.prenom || '') + ' ' + (reservation?.nom || '')"></h1>
-            <p class="text-xs text-emerald-400 mt-0.5" x-text="(lang === 'fr' ? 'Séjour du ' : 'Stay from ') + formatDate(reservation?.dateDebut) + (lang === 'fr' ? ' au ' : ' to ') + formatDate(reservation?.dateFin)"></p>
+      <!-- En-tête + Onglets (style appli de gestion) -->
+      <div class="bg-slate-900 text-white px-5 pt-4 pb-3 rounded-2xl shadow-lg">
+        
+        <!-- Ligne 1 : Logo + Titre + Déconnexion -->
+        <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-800">
+          <div class="flex items-center space-x-3">
+            <img src="logo-menu-appli.png" alt="Logo Rocher Saint Pierre" class="h-7 w-auto object-contain">
+            <span class="text-sm sm:text-base font-bold tracking-wide">Rocher Saint Pierre 1H</span>
           </div>
+          <button @click="isAuthenticated = false" class="text-slate-400 hover:text-rose-400 text-[10px] uppercase font-bold border border-slate-700 hover:border-rose-400 px-2.5 py-1 rounded transition-colors">
+            <span x-text="lang === 'fr' ? 'Déconnexion' : 'Logout'"></span>
+          </button>
         </div>
 
-        <div class="flex items-center gap-3">
+        <!-- Ligne 2 : Bonjour + Séjour & Drapeaux de langue -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-3">
+          <div>
+            <h1 class="text-base sm:text-lg font-bold" x-text="(lang === 'fr' ? 'Bonjour ' : 'Hello ') + (reservation?.prenom || '') + ' ' + (reservation?.nom || '')"></h1>
+            <p class="text-xs text-emerald-400 mt-0.5" x-text="(lang === 'fr' ? 'Séjour du ' : 'Stay from ') + formatDate(reservation?.dateDebut) + (lang === 'fr' ? ' au ' : ' to ') + formatDate(reservation?.dateFin)"></p>
+          </div>
+
           <!-- Drapeaux pour le choix de la langue -->
           <div class="flex bg-slate-800 rounded-lg p-1 border border-slate-700">
             <button @click="lang = 'fr'" :class="lang === 'fr' ? 'bg-slate-700 text-white shadow' : 'text-slate-400 hover:text-white'" class="px-2 py-1 rounded text-xs font-bold transition flex items-center gap-1">
@@ -158,38 +165,72 @@
               🇬🇧 <span class="hidden sm:inline">EN</span>
             </button>
           </div>
-
-         <button @click="isAuthenticated = false" class="bg-transparent hover:bg-rose-600 text-slate-400 hover:text-white border border-slate-700 hover:border-rose-600 font-bold px-3 py-2 rounded-lg text-center text-xs transition">
-  <span x-text="lang === 'fr' ? 'Déconnexion' : 'Logout'"></span>
-</button>
         </div>
-      </div>
 
-     <!-- 1. FEUILLE DE ROUTE -->
-      <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
-        <h2 class="text-lg font-bold text-slate-900 mb-2" x-text="lang === 'fr' ? '1. Consignes & Arrivée' : '1. Arrival & Instructions'"></h2>
-        <p class="text-sm text-slate-600 mb-2" x-text="lang === 'fr' ? 'Retrouvez toutes les informations pratiques, digicodes et consignes d\'accès au logement dans la feuille de route.' : 'Find all practical information, access codes, and arrival instructions in the road map.'"></p>
-        
-        <!-- Avertissement en rouge dans les deux langues -->
-        <p x-show="!hasLinge(reservation)" class="text-xs font-bold text-rose-600 mb-4" x-text="lang === 'fr' ? '*Nous ne fournissons pas les draps et serviettes (aucune option linge souscrite)' : '*We do not provide bed sheets and towels (no linen option booked)'"></p>
-        <p x-show="hasLinge(reservation)" class="text-xs font-bold text-emerald-600 mb-4" x-text="lang === 'fr' ? '✓ Option location de linge incluse pour votre séjour (' + getLingeDetails(reservation, 'fr') + ')' : '✓ Linen rental option included for your stay (' + getLingeDetails(reservation, 'en') + ')'"></p>
+        <!-- BARRE D'ONGLETS -->
+        <nav class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-3 mt-4 border-t border-slate-800">
+          <button type="button" @click="tab = 'arrivee'" :class="tab === 'arrivee' ? 'bg-slate-800 text-emerald-400 border-t-2 border-emerald-400 shadow-[0_-4px_10px_-2px_rgba(0,0,0,0.4)]' : 'bg-slate-800/50 text-slate-400 border-t-2 border-slate-500 shadow-[0_-2px_8px_-2px_rgba(0,0,0,0.2)] hover:bg-slate-800 hover:text-slate-200 hover:border-slate-400'" class="px-3 py-2.5 text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 rounded-t-lg transition">
+            <svg class="w-4 h-4 shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>
+            <span x-text="lang === 'fr' ? 'Arrivée' : 'Arrival'"></span>
+          </button>
 
-        <div class="flex flex-wrap gap-3">
-          <a x-show="lang === 'fr'" href="Le Rocher Saint-Pierre 1h Feuille de Route.pdf" download="Le Rocher Saint-Pierre 1h Feuille de Route.pdf" class="inline-flex items-center justify-center bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-5 py-3 rounded-xl shadow transition text-sm">
-            📥 Télécharger la Feuille de route (FR)
-          </a>
-          <a x-show="lang === 'en'" href="Le Rocher Saint-Pierre 1h Road Map.pdf" download="Le Rocher Saint-Pierre 1h Road Map.pdf" class="inline-flex items-center justify-center bg-sky-600 hover:bg-sky-500 text-white font-bold px-5 py-3 rounded-xl shadow transition text-sm">
-            📥 Download Road Map (EN)
-          </a>
+          <button type="button" @click="tab = 'livret'" :class="tab === 'livret' ? 'bg-slate-800 text-emerald-400 border-t-2 border-emerald-400 shadow-[0_-4px_10px_-2px_rgba(0,0,0,0.4)]' : 'bg-slate-800/50 text-slate-400 border-t-2 border-slate-500 shadow-[0_-2px_8px_-2px_rgba(0,0,0,0.2)] hover:bg-slate-800 hover:text-slate-200 hover:border-slate-400'" class="px-3 py-2.5 text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 rounded-t-lg transition">
+            <svg class="w-4 h-4 shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+            <span x-text="lang === 'fr' ? 'Livret d\'accueil' : 'Welcome Book'"></span>
+          </button>
+
+          <button type="button" @click="tab = 'recap'" :class="tab === 'recap' ? 'bg-slate-800 text-emerald-400 border-t-2 border-emerald-400 shadow-[0_-4px_10px_-2px_rgba(0,0,0,0.4)]' : 'bg-slate-800/50 text-slate-400 border-t-2 border-slate-500 shadow-[0_-2px_8px_-2px_rgba(0,0,0,0.2)] hover:bg-slate-800 hover:text-slate-200 hover:border-slate-400'" class="px-3 py-2.5 text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 rounded-t-lg transition">
+            <svg class="w-4 h-4 shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>
+            <span x-text="lang === 'fr' ? 'Récapitulatif' : 'Summary'"></span>
+          </button>
+
+          <button type="button" @click="tab = 'contact'" :class="tab === 'contact' ? 'bg-slate-800 text-emerald-400 border-t-2 border-emerald-400 shadow-[0_-4px_10px_-2px_rgba(0,0,0,0.4)]' : 'bg-slate-800/50 text-slate-400 border-t-2 border-slate-500 shadow-[0_-2px_8px_-2px_rgba(0,0,0,0.2)] hover:bg-slate-800 hover:text-slate-200 hover:border-slate-400'" class="px-3 py-2.5 text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 rounded-t-lg transition">
+            <svg class="w-4 h-4 shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+            <span x-text="lang === 'fr' ? 'Contacts' : 'Contacts'"></span>
+          </button>
+        </nav>
+        </div>
+
+   <!-- 1. FEUILLE DE ROUTE -->
+      <div x-show="tab === 'arrivee'" class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-5 text-center">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900 border-b border-slate-200 pb-2 mb-3" x-text="lang === 'fr' ? 'Consignes & Arrivée' : 'Arrival & Instructions'"></h2>
+          <p class="text-sm text-slate-600 mb-2" x-text="lang === 'fr' ? 'Retrouvez toutes les informations pratiques, digicodes et consignes d\'accès au logement dans la feuille de route.' : 'Find all practical information, access codes, and arrival instructions in the road map.'"></p>
+          
+          <!-- Avertissement en rouge dans les deux langues -->
+          <p x-show="!hasLinge(reservation)" class="text-xs font-bold text-rose-600 mb-4" x-html="lang === 'fr' ? '*Nous ne fournissons pas les draps et serviettes<br>(aucune option linge souscrite)' : '*We do not provide bed sheets and towels<br>(no linen option booked)'"></p>
+          <p x-show="hasLinge(reservation)" class="text-xs font-bold text-emerald-600 mb-4" x-text="lang === 'fr' ? '✓ Option location de linge incluse pour votre séjour (' + getLingeDetails(reservation, 'fr') + ')' : '✓ Linen rental option included for your stay (' + getLingeDetails(reservation, 'en') + ')'"></p>
+
+          <div class="flex flex-wrap justify-center gap-3">
+            <a x-show="lang === 'fr'" href="Le Rocher Saint-Pierre 1h Feuille de Route.pdf" download="Le Rocher Saint-Pierre 1h Feuille de Route.pdf" class="inline-flex items-center justify-center bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-5 py-3 rounded-xl shadow transition text-sm">
+              📥 Télécharger la Feuille de route (FR)
+            </a>
+            <a x-show="lang === 'en'" href="Le Rocher Saint-Pierre 1h Road Map.pdf" download="Le Rocher Saint-Pierre 1h Road Map.pdf" class="inline-flex items-center justify-center bg-sky-600 hover:bg-sky-500 text-white font-bold px-5 py-3 rounded-xl shadow transition text-sm">
+              📥 Download Road Map (EN)
+            </a>
+          </div>
+        </div>
+
+        <!-- ITINÉRAIRE GPS -->
+        <div class="pt-4 border-t border-slate-200">
+          <p class="text-xs font-bold text-slate-500 uppercase mb-2.5" x-text="lang === 'fr' ? 'Itinéraire GPS vers la résidence' : 'GPS directions to the residence'"></p>
+          <div class="flex flex-wrap justify-center gap-3">
+            <a href="https://www.google.com/maps/dir/?api=1&destination=45.165603,6.426984" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center bg-slate-800 hover:bg-slate-700 text-white font-bold px-4 py-2.5 rounded-xl shadow transition text-xs sm:text-sm">
+              📍 Google Maps
+            </a>
+            <a href="https://waze.com/ul?ll=45.165603,6.426984&navigate=yes" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center bg-sky-600 hover:bg-sky-500 text-white font-bold px-4 py-2.5 rounded-xl shadow transition text-xs sm:text-sm">
+              🚗 Waze
+            </a>
+          </div>
         </div>
       </div>
 
       <!-- 2. LIVRET D'ACCUEIL -->
-      <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
-        <h2 class="text-lg font-bold text-slate-900 mb-2" x-text="lang === 'fr' ? '2. Livret d\'Accueil' : '2. Welcome Book'"></h2>
+      <div x-show="tab === 'livret'" class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 text-center">
+        <h2 class="text-lg font-bold text-slate-900 border-b border-slate-200 pb-2 mb-3" x-text="lang === 'fr' ? 'Livret d\'Accueil' : 'Welcome Book'"></h2>
         <p class="text-sm text-slate-600 mb-4" x-text="lang === 'fr' ? 'Consultez le livret d\'accueil pour découvrir tous les équipements de l\'appartement, le Wi-Fi et les activités de la station.' : 'Check the welcome book to discover all the apartment\'s amenities, Wi-Fi, and resort activities.'"></p>
 
-        <div class="flex flex-wrap gap-3">
+        <div class="flex flex-wrap justify-center gap-3">
           <a x-show="lang === 'fr'" href="Le Rocher Saint-Pierre 1h Livret Accueil.pdf" download="Le Rocher Saint-Pierre 1h Livret Accueil.pdf" class="inline-flex items-center justify-center bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-5 py-3 rounded-xl shadow transition text-sm">
             📥 Télécharger le Livret d'Accueil (FR)
           </a>
@@ -200,8 +241,8 @@
       </div>
 
       <!-- 3. RÉCAPITULATIF DE RÉSERVATION -->
-      <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-4">
-        <h2 class="text-lg font-bold text-slate-900 border-b pb-2" x-text="isBooking() ? (lang === 'fr' ? '3. Récapitulatif de réservation' : '3. Booking Summary') : (lang === 'fr' ? '3. Récapitulatif de réservation & Paiement' : '3. Booking Summary & Payment')"></h2>
+      <div x-show="tab === 'recap'" class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-4 text-center">
+        <h2 class="text-lg font-bold text-slate-900 border-b border-slate-200 pb-2" x-text="isBooking() ? (lang === 'fr' ? 'Récapitulatif de réservation' : 'Booking Summary') : (lang === 'fr' ? 'Récapitulatif de réservation & Paiement' : 'Booking Summary & Payment')"></h2>
 
         <div class="grid grid-cols-2 gap-4 text-sm">
           <div>
@@ -231,7 +272,7 @@
 
         <!-- Section financière : UNIQUEMENT POUR CLIENTS NON-BOOKING -->
         <div x-show="!isBooking()" class="space-y-4 pt-2">
-          <div class="bg-slate-50 p-4 rounded-xl border space-y-2 text-sm mt-2">
+          <div class="bg-slate-50 p-4 rounded-xl border space-y-2 text-sm mt-2 text-left">
             <div class="flex justify-between">
               <span class="text-slate-600" x-text="lang === 'fr' ? 'Total du séjour :' : 'Total stay:'"></span>
               <span class="font-bold text-slate-900" x-text="formatCurrency(calcTotalSejour(reservation))"></span>
@@ -260,46 +301,66 @@
           </div>
 
           <!-- Téléchargement direct des documents générés -->
-          <div class="pt-2 flex flex-wrap gap-3">
-            <button @click="downloadContratPDF()" class="inline-flex items-center justify-center bg-slate-800 hover:bg-slate-700 text-white font-semibold px-4 py-2.5 rounded-xl text-xs transition shadow">
-              📥 Télécharger mon Contrat (PDF)
-            </button>
-            <button @click="downloadRecapPDF()" class="inline-flex items-center justify-center bg-slate-800 hover:bg-slate-700 text-white font-semibold px-4 py-2.5 rounded-xl text-xs transition shadow">
-              📥 Télécharger mon Récapitulatif (PDF)
-            </button>
+          <button @click="downloadContratPDF()" class="inline-flex items-center justify-center bg-slate-800 hover:bg-slate-700 text-white font-semibold px-4 py-2.5 rounded-xl text-xs transition shadow">
+  📥 <span class="ml-1" x-text="lang === 'fr' ? 'Télécharger mon Contrat (PDF)' : 'Download my Contract (PDF)'"></span>
+</button>
+<button @click="downloadRecapPDF()" class="inline-flex items-center justify-center bg-slate-800 hover:bg-slate-700 text-white font-semibold px-4 py-2.5 rounded-xl text-xs transition shadow">
+  📥 <span class="ml-1" x-text="lang === 'fr' ? 'Télécharger mon Récapitulatif (PDF)' : 'Download my Summary (PDF)'"></span>
+</button>
           </div>
         </div>
       </div>
 
-      <!-- LIENS BAS DE PAGE (CONTACT MAIL & SITE WEB EN BLEU-VIOLET) -->
-      <div class="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-4 text-center pt-2 pb-6 text-xs sm:text-sm">
-        
-        <!-- Mail -->
-        <div class="flex flex-wrap items-center justify-center gap-2">
-          <span class="text-slate-600 font-medium">
-            <span x-text="lang === 'fr' ? 'Pour toute demande :' : 'For any inquiries:'"></span>
-            <strong class="text-slate-800 font-semibold select-all ml-1">lerochersaintpierre1h@gmail.com</strong>
-          </span>
-         <button @click="showContactPopup = true" type="button" class="inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-3.5 py-1.5 rounded-lg shadow transition text-xs">
-  ✉️ <span x-text="lang === 'fr' ? 'Envoyer un message' : 'Send a message'"></span>
-</button>
-        </div>
+      <!-- 4. CONTACT & CONCIERGERIE -->
+      <div x-show="tab === 'contact'" class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-4 text-center">
+        <h2 class="text-lg font-bold text-slate-900 border-b border-slate-200 pb-2" x-text="lang === 'fr' ? 'Contacts & Conciergerie' : 'Contacts & Concierge'"></h2>
+        <p class="text-sm text-slate-600" x-text="lang === 'fr' ? 'Pour la remise des clés, votre heure d\'arrivée ou toute question sur place, contactez la conciergerie :' : 'For key handover, your arrival time, or any on-site question, please contact the concierge service:'"></p>
 
-        <!-- Site web -->
-        <div class="flex flex-wrap items-center justify-center gap-2">
-          <span class="text-slate-600 font-medium">
-            <span x-text="lang === 'fr' ? 'Découvrir l\'appartement :' : 'Discover the apartment:'"></span>
-            <strong class="text-slate-800 font-semibold select-all ml-1">www.rochersaintpierre.fr</strong>
-          </span>
-          <a href="https://www.rochersaintpierre.fr" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-3.5 py-1.5 rounded-lg shadow transition text-xs">
-            🌐 <span x-text="lang === 'fr' ? 'Visiter le site' : 'Visit website'"></span>
-          </a>
+        <div class="flex flex-col items-center justify-center gap-3 bg-slate-50 p-4 rounded-xl border text-center">
+          <div>
+            <span class="text-xs text-slate-400 uppercase font-bold block" x-text="lang === 'fr' ? 'Conciergerie' : 'Concierge service'"></span>
+            <span class="font-bold text-slate-900 text-base select-all">+33 6 73 39 99 71</span>
+          </div>
+          <div class="flex flex-wrap justify-center gap-2">
+            <a href="tel:+33673399971" class="inline-flex items-center justify-center bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-2.5 rounded-xl shadow transition text-sm">
+              📞 <span class="ml-1.5" x-text="lang === 'fr' ? 'Appeler' : 'Call'"></span>
+            </a>
+            <a href="sms:+33673399971" class="inline-flex items-center justify-center bg-sky-600 hover:bg-sky-500 text-white font-bold px-4 py-2.5 rounded-xl shadow transition text-sm">
+              💬 <span class="ml-1.5" x-text="lang === 'fr' ? 'SMS' : 'Text'"></span>
+            </a>
+          </div>
         </div>
-
       </div>
 
-    </div>
-  </div>
+     <!-- LIENS BAS DE PAGE (TABLEAU MAIL & SITE WEB) -->
+      <div x-show="tab === 'contact'" class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+        <table class="w-full text-xs sm:text-sm border-collapse">
+          <tbody class="divide-y divide-slate-200">
+            <tr>
+              <td class="py-3 pr-2 text-left">
+                <span class="text-[10px] text-slate-400 uppercase font-bold block" x-text="lang === 'fr' ? 'Pour toute demande' : 'For any inquiries'"></span>
+                <strong class="text-slate-800 font-semibold select-all">lerochersaintpierre1h@gmail.com</strong>
+              </td>
+              <td class="py-3 pl-2 text-right whitespace-nowrap">
+                <button @click="showContactPopup = true" type="button" class="inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-3.5 py-2 rounded-xl shadow transition text-xs">
+                  ✉️ <span x-text="lang === 'fr' ? 'Message' : 'Message'"></span>
+                </button>
+              </td>
+            </tr>
+            <tr>
+              <td class="py-3 pr-2 text-left">
+                <span class="text-[10px] text-slate-400 uppercase font-bold block" x-text="lang === 'fr' ? 'Découvrir l\'appartement' : 'Discover the apartment'"></span>
+                <strong class="text-slate-800 font-semibold select-all">www.rochersaintpierre.fr</strong>
+              </td>
+              <td class="py-3 pl-2 text-right whitespace-nowrap">
+                <a href="https://www.rochersaintpierre.fr" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-3.5 py-2 rounded-xl shadow transition text-xs">
+                  🌐 <span x-text="lang === 'fr' ? 'Visiter' : 'Visit'"></span>
+                </a>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
 
   <!-- POP-UP CONTACT FORMSPREE -->
   <div x-show="showContactPopup" @close-contact-popup.window="showContactPopup = false" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900 bg-opacity-70 p-4 transition-opacity">
@@ -325,7 +386,7 @@
         </div>
         
         <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-2.5 rounded-lg shadow transition">
-           <span id="btn-text-send" x-text="lang === 'fr' ? 'Envoyer' : 'Send'"></span>
+          <span id="btn-text-send" x-text="lang === 'fr' ? 'Envoyer' : 'Send'"></span>
         </button>
       </form>
       
@@ -365,7 +426,7 @@
               
               <p class="font-bold mb-1">Le Rocher Saint Pierre 1H - Capacité de 6 personnes, 2 pièces - 40 m2 - Classement meublé de tourisme 3*</p>
               <p class="mb-2">Cet appartement possède une cuisine ouverte, un séjour, 1 chambre, 1 salle de bains (avec douche/lavabo), 1 WC, et une terrasse de 3 m2.</p>
-              <p class="font-bold mb-1">Répartition de la surface habitable et couchages :</p>
+              <p class="font-bold underline mb-1">Répartition de la surface habitable et couchages :</p>
               <ul class="list-disc ml-6 mb-3">
                 <li>Séjour (canapé convertible 140x190) et Cuisine de 18 m2 ;</li>
                 <li>Chambre de 12 m2 (Lit double de 140x190 et lit superposé de 90x190).</li>
@@ -376,14 +437,16 @@
                   <tr class="border-b"><td class="py-1 w-1/2">Arrivée le :</td><td class="py-1 font-bold" x-text="formatDate(reservation.dateDebut)"></td></tr>
                   <tr class="border-b"><td class="py-1">Départ le :</td><td class="py-1 font-bold" x-text="formatDate(reservation.dateFin)"></td></tr>
                   <tr class="border-b"><td class="py-1">Nombre de nuits :</td><td class="py-1 font-bold" x-text="calcNights(reservation.dateDebut, reservation.dateFin)"></td></tr>
-                  <tr class="border-b"><td class="py-1">Prix du séjour T.T.C</td><td class="py-1 font-bold text-emerald-700" x-text="formatCurrency(calcTotalSejour(reservation))"></td></tr>
-                  <tr><td class="py-1 italic text-[10px]" colspan="2">Dont :</td></tr>
-                  <tr><td class="py-0.5 pl-4 text-[10px]">- Taxe de séjour (<span x-text="formatCurrency(donnees.taxeSejour)"></span> / nuit / pers)</td><td class="py-0.5 font-bold text-[10px]" x-text="formatCurrency(calcTaxeSejour(reservation))"></td></tr>
-                  <tr><td class="py-0.5 pl-4 text-[10px]">- ménage fin de séjour (obligatoire)</td><td class="py-0.5 font-bold text-[10px]" x-text="formatCurrency(calcMenage(reservation))"></td></tr>
-                  <tr><td class="py-0.5 pl-4 text-[10px]">- location de linge <span x-show="hasLinge(reservation)" x-text="'(' + getLingeDetails(reservation, 'fr') + ')'"></span></td><td class="py-0.5 font-bold text-[10px]" x-text="calcLingeFacture(reservation) > 0 ? formatCurrency(calcLingeFacture(reservation)) : 'non'"></td></tr>
-                  <tr class="border-b"><td class="py-0.5 pl-4 text-[10px] pb-1">- option kit bébé</td><td class="py-0.5 font-bold text-[10px]" x-text="reservation.kitBebe || 'non'"></td></tr>
-                  <tr class="border-b bg-slate-50"><td class="py-2 font-bold pl-2">Acompte à verser lors de la réservation (<span x-text="donnees.pctAcompte"></span>%) :</td><td class="py-2 font-bold" x-text="formatCurrency(calcAcompte(reservation))"></td></tr>
-                  <tr class="border-b bg-slate-50"><td class="py-2 font-bold pl-2">Solde à payer T.T.C avant le <span x-text="getDueDate(reservation.dateDebut)"></span> :</td><td class="py-2 font-bold text-rose-700" x-text="formatCurrency(calcTotalSejour(reservation) - calcAcompte(reservation))"></td></tr>
+                  <tr class="border-b"><td class="py-1">Loyer Hébergement :</td><td class="py-1 font-bold" x-text="formatCurrency(reservation.prixTotal)"></td></tr>
+                  <tr><td class="py-0.5 pl-4 text-[10px]">- Taxe de séjour (<span x-text="formatCurrency(donnees.taxeSejour)"></span> /jour/adulte - <span x-text="reservation.nbAdulte"></span> adulte(s))</td><td class="py-0.5 font-bold text-[10px]" x-text="formatCurrency(calcTaxeSejour(reservation))"></td></tr>
+                  <tr><td class="py-0.5 pl-4 text-[10px]">- Option ménage de fin de séjour <span class="italic" x-text="reservation.forceMenageNon === 'oui' ? '(offert)' : '(obligatoire)'"></span></td><td class="py-0.5 font-bold text-[10px]" x-text="reservation.forceMenageNon === 'oui' ? 'Offert' : formatCurrency(calcMenage(reservation))"></td></tr>
+                  <template x-if="calcLingeFacture(reservation) > 0">
+                    <tr><td class="py-0.5 pl-4 text-[10px]">- Location de linge (<span x-text="getLingeDetails(reservation, 'fr')"></span>)</td><td class="py-0.5 font-bold text-[10px]" x-text="formatCurrency(calcLingeFacture(reservation))"></td></tr>
+                  </template>
+                  <tr class="border-b"><td class="py-0.5 pl-4 text-[10px] pb-1">- Option kit bébé</td><td class="py-0.5 font-bold text-[10px] uppercase" x-text="reservation.kitBebe || 'non'"></td></tr>
+                  <tr class="border-t-2 border-slate-800 bg-sky-100 text-sky-900"><td class="py-2 pl-2 font-extrabold uppercase">Total du Séjour T.T.C</td><td class="py-2 font-extrabold text-[12px]" x-text="formatCurrency(calcTotalSejour(reservation))"></td></tr>
+                  <tr class="border-b bg-slate-50"><td class="py-1.5 font-bold pl-2">Acompte à verser lors de la réservation (<span x-text="donnees.pctAcompte"></span>%) :</td><td class="py-1.5 font-bold" x-text="formatCurrency(calcAcompte(reservation))"></td></tr>
+                  <tr class="border-b bg-slate-50"><td class="py-1.5 font-bold pl-2">Solde à payer T.T.C avant le <span x-text="getDueDate(reservation.dateDebut)"></span> :</td><td class="py-1.5 font-bold text-rose-700" x-text="formatCurrency(calcTotalSejour(reservation) - calcAcompte(reservation))"></td></tr>
                 </tbody>
               </table>
             </div>
@@ -408,7 +471,7 @@
                 <li>L'arrivée se fait entre 17h00 et 20h00.</li>
                 <li>Le départ se fait entre 8h00 et 10h00.</li>
                 <li>Le prix indiqué dans la présente offre comprend : la fourniture du linge de lit (couettes, oreillers et alèzes uniquement), le parking privé, la connexion Internet Wifi, la Télévision TNT.</li>
-                <li>Le prix comprend les services optionnels comme le kit bébé, qui peuvent être souscrits par le bulletin "services Rocher Saint Pierre", transmis avec la présente offre.</li>
+                <li>Le prix comprend les services optionnels comme le kit bébé ou la location de linge, qui peuvent être souscrits par le bulletin "services Rocher Saint Pierre", transmis avec la présente offre.</li>
                 <li>La Taxe de séjour est incluse dans le prix.</li>
                 <li>Le Dépôt de Garantie, de 400,00 euros, devra être envoyé par chèque 30 jours avant la date de début de séjour aux Loueurs.</li>
               </ul>
@@ -494,7 +557,7 @@
               <p class="font-bold underline text-slate-800">Les prix :</p>
               <p>Le prix de la location figurant sur l'offre de location a été convenu entre les parties et n'est valable qu'en cas d'acceptation avant la date indiquée sur l'offre.</p>
               <p>Le prix comprend : la télévision, le parking privé, l'internet Wifi.</p>
-              <p>Le prix ne comprend pas : les prestations ou services supplémentaires (kit bébé), le dépôt de garantie envoyé par chèque au moins 30 jours avant la date de début de location.</p>
+              <p>Le prix ne comprend pas : les prestations ou services supplémentaires (kit bébé, location linge), le dépôt de garantie envoyé par chèque au moins 30 jours avant la date de début de location.</p>
               
               <p class="font-bold underline text-slate-800 mt-2">Dépôt de Garantie - Etat des lieux :</p>
               <p>Le Locataire devra remettre au Loueur, au moins 30 jours avant la date de début de location, une somme de : 400,00 € pour garantie de l'exécution des obligations locatives du ou des Locataires (chèque non encaissé).</p>
@@ -516,12 +579,13 @@
               <p class="font-bold underline text-slate-800 mt-2">Ménage :</p>
               <p>Le « Ménage final » est obligatoire, il est au tarif indiqué dans le récapitulatif du montant du séjour sur le présent contrat. Cela impose néanmoins de laisser la cuisine propre et rangée, de vider les poubelles, ainsi que le frigo.</p>
 
+              <p class="font-bold underline text-slate-800 mt-2">Option linge de maison (draps et serviettes) :</p>
+              <p>Le locataire a la possibilité de souscrire à l'option linge de maison au tarif de <span class="font-bold" x-text="formatCurrency(donnees.prixLinge?.litDoubleFacture ?? 20)"></span> par kit lit double, <span class="font-bold" x-text="formatCurrency(donnees.prixLinge?.litSimpleFacture ?? 18)"></span> par kit lit simple, <span class="font-bold" x-text="formatCurrency(donnees.prixLinge?.servietteFacture ?? 8)"></span> par kit serviettes de toilette et <span class="font-bold" x-text="formatCurrency(donnees.prixLinge?.tapisFacture ?? 8)"></span> pour le kit tapis/torchon. Cette option est à confirmer et à régler au plus tard 30 jours avant l'arrivée :</p>
+              <p>En fin de séjour, le linge loué devra être déposé dans la salle de bain ; toute pièce manquante ou détériorée (tache indélébile, déchirure, brûlure) sera facturée ou retenue sur le dépôt de garantie.</p>
+
               <p class="font-bold underline text-slate-800 mt-2">Kit bébé :</p>
               <p>Il comprend un lit parapluie avec drap et couette, une baignoire et une chaise haute avec coussin, un matelas à langer. Nous vous conseillons vivement de le réserver avant votre arrivée.</p>
               <p>Le Loueur ne peut être tenu comme responsable d'une mauvaise utilisation du kit et du non-respect des conseils d'utilisation.</p>
-              
-              <p class="font-bold underline text-slate-800 mt-2">Mobilier - Equipement :</p>
-              <p>Tout bris ou dégradation peut engendrer des réparations coûteuses, nécessitant l'intervention d'artisans qualifiés. Avant d'effectuer de mauvaises manipulations pouvant entrainer des dégâts, nous vous informons que des notices d'entretien et d'utilisation sont à votre disposition dans votre appartement ou sur demande. La réparation ou le remplacement à neuf devant se faire dans les meilleurs délais et ce afin de répondre aux attentes des Locataires suivants, le Loueur se réserve le droit de faire appel au professionnel de son choix.</p>
             </div>
 
             <div class="border-t border-slate-300 pt-2 text-center text-[9px] text-slate-500">
@@ -539,7 +603,10 @@
                 <h2 class="text-xs font-semibold mt-0.5">Le Rocher Saint Pierre - 1H</h2>
               </div>
 
-              <p class="font-bold underline text-slate-800">Connexion au Wifi Internet :</p>
+              <p class="font-bold underline text-slate-800">Mobilier - Equipement :</p>
+              <p>Tout bris ou dégradation peut engendrer des réparations coûteuses, nécessitant l'intervention d'artisans qualifiés. Avant d'effectuer de mauvaises manipulations pouvant entrainer des dégâts, nous vous informons que des notices d'entretien et d'utilisation sont à votre disposition dans votre appartement ou sur demande. La réparation ou le remplacement à neuf devant se faire dans les meilleurs délais et ce afin de répondre aux attentes des Locataires suivants, le Loueur se réserve le droit de faire appel au professionnel de son choix.</p>
+
+              <p class="font-bold underline text-slate-800 mt-2">Connexion au Wifi Internet :</p>
               <p>S'agissant de la connexion au Wifi de l'appartement pour naviguer sur Internet, le Locataire est informé qu'Internet est un réseau véhiculant des données susceptibles d'être protégées par des droits de propriété intellectuelle, littéraire, artistique, photographique ou d'enfreindre les dispositions légales en vigueur. Le Locataire s'interdit donc de transmettre sur Internet ou de télécharger depuis Internet toute donnée prohibée, illicite, illégale, contraire aux bonnes mœurs ou à l'ordre public et portant atteinte ou susceptible de porter atteinte aux droits de tiers et notamment aux droits de propriété intellectuelle, littéraire, artistique ou photographique.</p>
               <p>Le Locataire est seul responsable de tout préjudice direct ou indirect, matériel ou immatériel causé à des tiers du fait de sa connexion au Wifi de l'appartement. De même il lui est formellement interdit de communiquer aux voisins le code d'accès du réseau sous peine de poursuites pénales.</p>
               
@@ -584,9 +651,11 @@
         <div id="pdf-recap-template" class="bg-white text-slate-800 font-sans text-[10px] leading-snug pdf-a4-recap">
           <div>
             <!-- En-tête -->
-            <div class="bg-sky-700 text-white text-center py-2.5 px-4 rounded-xl mb-3 shadow-sm relative">
+            <div class="bg-sky-700 text-white text-center py-3 px-4 rounded-xl mb-3 shadow-sm relative">
               <h1 class="text-base font-extrabold uppercase tracking-widest">RÉCAPITULATIF PAIEMENT</h1>
               <h2 class="text-xs font-semibold mt-0.5">Le Rocher Saint Pierre - 1H</h2>
+              <p class="text-[9px] mt-0.5 font-medium">6 personnes - 40m² - 3*</p>
+              <p class="text-[9px]">Email : lerochersaintpierre1h@gmail.com</p>
               <div class="absolute bottom-2 right-4 text-[9px] font-medium opacity-90">
                 le <span x-text="new Date().toLocaleDateString('fr-FR')"></span>
               </div>
@@ -634,19 +703,19 @@
                       <td class="py-1.5 pr-2 text-right font-bold" x-text="formatCurrency(calcTaxeSejour(reservation))"></td>
                     </tr>
                     <tr class="border-b border-sky-200">
-                      <td class="py-1.5 font-bold uppercase">Option ménage <span class="italic normal-case text-[9px] font-normal">(obligatoire)</span></td>
-                      <td class="py-1.5 text-center font-bold text-slate-700" x-text="reservation.forceMenageNon === 'oui' ? 'NON' : 'OUI'"></td>
-                      <td class="py-1.5 pr-2 text-right font-bold" x-text="formatCurrency(calcMenage(reservation))"></td>
+                      <td class="py-1.5 font-bold uppercase">Option ménage</td>
+                      <td class="py-1.5 text-center italic text-[9px] text-slate-600" x-text="reservation.forceMenageNon === 'oui' ? 'offert' : 'obligatoire'"></td>
+                      <td class="py-1.5 pr-2 text-right font-bold" x-text="reservation.forceMenageNon === 'oui' ? 'Offert' : formatCurrency(calcMenage(reservation))"></td>
+                    </tr>
+                    <tr class="border-b border-sky-200" x-show="calcLingeFacture(reservation) > 0">
+                      <td class="py-1.5 font-bold uppercase">Location de linge</td>
+                      <td class="py-1.5 text-center italic text-[9px] text-slate-600" x-text="getLingeDetails(reservation, 'fr')"></td>
+                      <td class="py-1.5 pr-2 text-right font-bold" x-text="formatCurrency(calcLingeFacture(reservation))"></td>
                     </tr>
                     <tr class="border-b border-sky-200">
                       <td class="py-1.5 font-bold uppercase">Option kit bébé</td>
-                      <td class="py-1.5 text-center font-bold uppercase text-slate-700" x-text="reservation.kitBebe || 'NON'"></td>
-                      <td class="py-1.5 pr-2 text-right font-bold italic text-slate-500">Inclus</td>
-                    </tr>
-                    <tr class="border-b border-sky-200">
-                      <td class="py-1.5 font-bold uppercase">Option location de linge</td>
-                      <td class="py-1.5 text-center font-bold text-slate-700 text-[9px]" x-text="hasLinge(reservation) ? getLingeDetails(reservation, 'fr') : 'NON'"></td>
-                      <td class="py-1.5 pr-2 text-right font-bold" x-text="formatCurrency(calcLingeFacture(reservation))"></td>
+                      <td class="py-1.5 text-center italic text-[9px] text-slate-500">Inclus</td>
+                      <td class="py-1.5 pr-2 text-right font-bold uppercase text-slate-800" x-text="reservation.kitBebe || 'NON'"></td>
                     </tr>
                     
                     <tr class="bg-sky-100 border-b-2 border-sky-300">
@@ -708,7 +777,8 @@
       </div>
     </template>
   </div>
-<script>
+
+  <script>
     window.submitContactForm = async function(event, lang) {
       const form = event.target;
       const status = document.getElementById("contact-status");
