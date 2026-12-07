@@ -301,12 +301,13 @@
           </div>
 
           <!-- Téléchargement direct des documents générés -->
-          <button @click="downloadContratPDF()" class="inline-flex items-center justify-center bg-slate-800 hover:bg-slate-700 text-white font-semibold px-4 py-2.5 rounded-xl text-xs transition shadow">
-  📥 <span class="ml-1" x-text="lang === 'fr' ? 'Télécharger mon Contrat (PDF)' : 'Download my Contract (PDF)'"></span>
-</button>
-<button @click="downloadRecapPDF()" class="inline-flex items-center justify-center bg-slate-800 hover:bg-slate-700 text-white font-semibold px-4 py-2.5 rounded-xl text-xs transition shadow">
-  📥 <span class="ml-1" x-text="lang === 'fr' ? 'Télécharger mon Récapitulatif (PDF)' : 'Download my Summary (PDF)'"></span>
-</button>
+          <div class="pt-2 flex flex-wrap justify-center gap-3">
+            <button @click="downloadContratPDF()" class="inline-flex items-center justify-center bg-slate-800 hover:bg-slate-700 text-white font-semibold px-4 py-2.5 rounded-xl text-xs transition shadow">
+              📥 <span class="ml-1" x-text="lang === 'fr' ? 'Télécharger mon Contrat (PDF)' : 'Download my Contract (PDF)'"></span>
+            </button>
+            <button @click="downloadRecapPDF()" class="inline-flex items-center justify-center bg-slate-800 hover:bg-slate-700 text-white font-semibold px-4 py-2.5 rounded-xl text-xs transition shadow">
+              📥 <span class="ml-1" x-text="lang === 'fr' ? 'Télécharger mon Récapitulatif (PDF)' : 'Download my Summary (PDF)'"></span>
+            </button>
           </div>
         </div>
       </div>
@@ -332,7 +333,7 @@
         </div>
       </div>
 
-     <!-- LIENS BAS DE PAGE (TABLEAU MAIL & SITE WEB) -->
+      <!-- LIENS BAS DE PAGE (TABLEAU MAIL & SITE WEB) -->
       <div x-show="tab === 'contact'" class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
         <table class="w-full text-xs sm:text-sm border-collapse">
           <tbody class="divide-y divide-slate-200">
@@ -361,6 +362,9 @@
           </tbody>
         </table>
       </div>
+
+    </div>
+  </div>
 
   <!-- POP-UP CONTACT FORMSPREE -->
   <div x-show="showContactPopup" @close-contact-popup.window="showContactPopup = false" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900 bg-opacity-70 p-4 transition-opacity">
